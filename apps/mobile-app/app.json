@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Quick Appointment",
+    "slug": "quick-appointment",
+    "scheme": "quick-appointment",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./src/Assets/Icon.jpg",
+    "splash": {
+      "image": "./src/Assets/Icon.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./src/Assets/Icon.jpg",
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

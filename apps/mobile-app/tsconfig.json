@@ -1,0 +1,12 @@
+{
+  "extends": "@booking-platform/config/tsconfig/react-native.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "react": ["./node_modules/@types/react"]
+    }
+  },
+  "include": ["app/**/*", "src/**/*", "nativewind-env.d.ts"]
+}
+

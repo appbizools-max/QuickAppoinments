@@ -1,0 +1,12 @@
+# Enforce LF line endings across all platforms (matches .editorconfig)
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+

@@ -1,0 +1,13 @@
+/**
+ * Users feature module: user profile, soft deletion, and device tokens.
+ */
+import { Module } from '@nestjs/common';
+import { UsersController } from './controllers';
+import { UsersService } from './services';
+
+@Module({
+  controllers: [UsersController],
+  providers: [UsersService],
+  exports: [UsersService],
+})
+export class UsersModule {}
