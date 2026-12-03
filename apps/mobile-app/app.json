@@ -16,9 +16,12 @@
       "adaptiveIcon": {
         "foregroundImage": "./src/Assets/Icon.jpg",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.preethamram12.quickappointment"
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router"
+    ],
     "experiments": {
       "typedRoutes": true
     }

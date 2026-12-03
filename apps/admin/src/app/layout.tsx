@@ -8,6 +8,9 @@ import '@/styles/globals.css';
 export const metadata: Metadata = {
   title: 'Booking Platform — Admin',
   description: 'Admin portal for the Service Appointment Booking Platform',
+  icons: {
+    icon: '/icon.jpg',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
