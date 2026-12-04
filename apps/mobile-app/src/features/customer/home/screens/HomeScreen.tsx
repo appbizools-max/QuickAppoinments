@@ -1,42 +1,42 @@
 /**
- * Customer Home screen matching the clean white & emerald-green layout:
- * - Top location bar + avatar, search bar, emerald promo banner
- * - "WHAT'S ON YOUR MIND?" 4x2 service grid
- * - "Express 15-Min Slots" horizontal carousel
- * - Interactive filter chips + "Top Studios" feed
- * - Unserviceable-location guard (no businesses shown when unavailable)
+ * Customer Home screen with uniform Ionicons flat icons, dark-green & white
+ * notification/profile buttons, clean search bar (no search/mic icons),
+ * emerald promo banner, 4x2 category grid, express slots, and top studios feed.
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Modal,
+  PermissionsAndroid,
+  Platform,
   Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useAuthFlow } from '@/features/shared/auth/hooks';
+import { STUDIOS_CATALOG } from '@/features/customer/business/data/studios';
 import { mobileApiClient } from '@/services';
 import { useModeStore, type SelectedLocation } from '@/store';
 
-const MIND_SERVICES = [
-  { id: 'haircut', label: 'Haircut', emoji: '💇' },
-  { id: 'beard', label: 'Beard Trim', emoji: '🧔' },
-  { id: 'cleanup', label: 'Clean Up', emoji: '✨' },
-  { id: 'headspa', label: 'Head Spa', emoji: '💆' },
-  { id: 'color', label: 'Hair Color', emoji: '🎨' },
-  { id: 'bodyspa', label: 'Body Spa', emoji: '🧖' },
-  { id: 'detan', label: 'Detan', emoji: '🌿' },
-  { id: 'all', label: 'View All', emoji: 'grid' },
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+
+const CATEGORY_PILLS: Array<{ id: string; label: string; icon: IoniconName }> = [
+  { id: 'haircut', label: 'Haircut', icon: 'cut-outline' },
+  { id: 'beard', label: 'Beard', icon: 'sparkles-outline' },
+  { id: 'cleanup', label: 'Facial', icon: 'water-outline' },
+  { id: 'bodyspa', label: 'Spa', icon: 'leaf-outline' },
+  { id: 'headspa', label: 'Wellness', icon: 'flower-outline' },
 ];
 
 const EXPRESS_SLOTS = [
   {
-    id: 'exp-1',
+    id: 'st-1',
     name: 'Kanso Grooming',
     slot: 'Slot 2:15 PM',
     rating: '4.9',
@@ -47,7 +47,7 @@ const EXPRESS_SLOTS = [
       'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=600&q=80',
   },
   {
-    id: 'exp-2',
+    id: 'st-2',
     name: 'Botanica Rituals',
     slot: 'Slot 2:30 PM',
     rating: '4.8',
@@ -58,7 +58,7 @@ const EXPRESS_SLOTS = [
       'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=600&q=80',
   },
   {
-    id: 'exp-3',
+    id: 'st-3',
     name: 'Atelier Hair Studio',
     slot: 'Slot 2:45 PM',
     rating: '4.7',
@@ -67,51 +67,6 @@ const EXPRESS_SLOTS = [
     priceValue: 299,
     image:
       'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80',
-  },
-];
-
-const TOP_STUDIOS = [
-  {
-    id: 'st-1',
-    name: 'Atelier Hair & Grooming Co.',
-    services: 'Haircut · Beard Styling · Scalp Detox',
-    badge: '25% OFF UPTO ₹250',
-    badgeBg: 'bg-[#C85A17]',
-    nextSlot: 'Next slot: 2:15 PM · 10 mins away',
-    rating: 4.9,
-    trustText: 'Hygiene & Tool Sterilized',
-    priceAvg: 599,
-    categoryIds: ['haircut', 'beard', 'headspa', 'color'],
-    image:
-      'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 'st-2',
-    name: 'Botanica Wellness & Spa',
-    services: 'Ayurvedic Spa · Aromatherapy · Facials',
-    badge: 'FREE HEAD MASSAGE',
-    badgeBg: 'bg-[#127947]',
-    nextSlot: 'Next slot: 3:00 PM · 1.1 km',
-    rating: 4.8,
-    trustText: '1,240+ bookings this month',
-    priceAvg: 999,
-    categoryIds: ['bodyspa', 'cleanup', 'detan', 'headspa'],
-    image:
-      'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 'st-3',
-    name: 'Verde Skin & Grooming Bar',
-    services: 'Detan · Clean Up · Express Trim',
-    badge: 'FLAT ₹150 OFF',
-    badgeBg: 'bg-[#127947]',
-    nextSlot: 'Next slot: 3:30 PM · 1.8 km',
-    rating: 4.6,
-    trustText: 'Dermatologist Approved Care',
-    priceAvg: 449,
-    categoryIds: ['cleanup', 'detan', 'beard', 'haircut'],
-    image:
-      'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80',
   },
 ];
 
@@ -125,6 +80,7 @@ function getInitials(name?: string | null): string {
 
 export function HomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, selectedLocation, setSelectedLocation } = useModeStore();
   const { lookupPincode, isLookingUpPincode, error, setError } = useAuthFlow();
 
@@ -137,16 +93,81 @@ export function HomeScreen() {
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [pincodeInput, setPincodeInput] = useState(selectedLocation?.pincode ?? '');
   const [isLoadingDefault, setIsLoadingDefault] = useState(false);
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
+  const [activeLocations, setActiveLocations] = useState<SelectedLocation[]>([]);
+
+  const detectCurrentLocation = async (silentOnUnavailable = false) => {
+    setIsDetectingGps(true);
+    if (!silentOnUnavailable) setError(null);
+    try {
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+          {
+            title: 'Location Permission',
+            message: 'Allow Quick Appointment to find services near your current location.',
+            buttonPositive: 'Allow',
+            buttonNegative: 'Cancel',
+          },
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          if (!silentOnUnavailable) setError('Location permission denied. Enter pincode manually.');
+          return;
+        }
+      }
+
+      const ExpoLocation = await import('expo-location');
+      const perm = await ExpoLocation.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') {
+        if (!silentOnUnavailable) setError('Location permission denied. Enter pincode manually.');
+        return;
+      }
+
+      const pos = await ExpoLocation.getCurrentPositionAsync({
+        accuracy: ExpoLocation.Accuracy.Balanced,
+      });
+      const addresses = await ExpoLocation.reverseGeocodeAsync({
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+      });
+      const postal = addresses[0]?.postalCode?.replace(/\D/g, '').slice(0, 6);
+      if (postal && postal.length === 6) {
+        const result = await lookupPincode(postal);
+        if (result) {
+          setSelectedLocation(result);
+          setPincodeInput(postal);
+          setShowLocationModal(false);
+          return;
+        }
+      }
+      if (!silentOnUnavailable) {
+        setError('Could not detect a 6-digit pincode from GPS. Please enter it below.');
+      }
+    } catch {
+      if (!silentOnUnavailable) {
+        setError('GPS requires a fresh native build (npx expo run:android). Enter pincode below.');
+      }
+    } finally {
+      setIsDetectingGps(false);
+    }
+  };
 
   useEffect(() => {
-    if (selectedLocation) return;
+    void detectCurrentLocation(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    setIsLoadingDefault(true);
+    if (!selectedLocation) setIsLoadingDefault(true);
     mobileApiClient
       .get<SelectedLocation[]>('/api/v1/locations/active', { skipAuth: true })
       .then((list) => {
-        if (active && Array.isArray(list) && list.length > 0) {
-          setSelectedLocation(list[0]);
+        if (active && Array.isArray(list)) {
+          setActiveLocations(list);
+          if (!selectedLocation && list.length > 0) {
+            setSelectedLocation(list[0]);
+          }
         }
       })
       .catch(() => undefined)
@@ -162,10 +183,8 @@ export function HomeScreen() {
 
   const filteredStudios = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return TOP_STUDIOS.filter((studio) => {
-      if (selectedCategory && selectedCategory !== 'all') {
-        if (!studio.categoryIds.includes(selectedCategory)) return false;
-      }
+    return STUDIOS_CATALOG.filter((studio) => {
+      if (selectedCategory && !studio.categoryIds.includes(selectedCategory)) return false;
       if (activeFilter === 'under500' && studio.priceAvg > 500) return false;
       if (activeFilter === 'topRated' && studio.rating < 4.8) return false;
       if (q) {
@@ -195,9 +214,16 @@ export function HomeScreen() {
     : 'Tap to set your 6-digit pincode';
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
-      {/* Top Location + Avatar Header */}
-      <View className="bg-white px-5 pb-3 pt-2">
+    <View className="flex-1 bg-[#FAFAFA]">
+      {/* Forest-Green Curved Header up to Search Bar */}
+      <View
+        style={{
+          paddingTop: insets.top + 8,
+          borderBottomLeftRadius: 28,
+          borderBottomRightRadius: 28,
+        }}
+        className="bg-[#0D432B] px-5 pb-5"
+      >
         <View className="flex-row items-center justify-between">
           <Pressable
             onPress={() => {
@@ -205,64 +231,61 @@ export function HomeScreen() {
               setPincodeInput(selectedLocation?.pincode ?? '');
               setShowLocationModal(true);
             }}
-            className="flex-1 flex-row items-center pr-3 active:opacity-75"
+            className="flex-1 flex-row items-center pr-3 active:opacity-80"
           >
-            <View className="mr-2.5 h-8 w-8 items-center justify-center rounded-full bg-[#EAF7F0]">
-              <Text className="text-sm text-[#127947]">➤</Text>
+            <View className="mr-2.5 items-center justify-center">
+              <Ionicons name="location" size={22} color="#FDE68A" />
             </View>
             <View className="flex-1">
               <View className="flex-row items-center gap-1">
-                <Text className="font-bold text-[17px] text-gray-900" numberOfLines={1}>
+                <Text className="font-bold text-[17px] text-white" numberOfLines={1}>
                   {cityLabel}
                 </Text>
-                <Text className="text-xs text-gray-500">▾</Text>
+                <Ionicons name="chevron-down" size={14} color="#FFFFFF" />
               </View>
-              <Text className="font-sans text-[11px] text-gray-500" numberOfLines={1}>
+              <Text className="font-sans text-[11px] text-emerald-100/85" numberOfLines={1}>
                 {subLocationLabel}
               </Text>
             </View>
           </Pressable>
 
+          {/* Notification + Profile Buttons */}
           <View className="flex-row items-center gap-2.5">
             <Pressable
-              onPress={() => {
-                setError(null);
-                setPincodeInput(selectedLocation?.pincode ?? '');
-                setShowLocationModal(true);
-              }}
-              className="h-9 w-9 items-center justify-center rounded-full bg-[#EAF7F0] active:opacity-80"
+              onPress={() => router.push('/(customer)/(tabs)/bookings')}
+              accessibilityLabel="Notifications"
+              className="h-9 w-9 items-center justify-center rounded-full border border-emerald-200/40 bg-[#127947] active:opacity-85"
             >
-              <Text className="text-sm text-[#127947]">🏷️</Text>
+              <Ionicons name="notifications-outline" size={18} color="#FFFFFF" />
             </Pressable>
 
             <Pressable
               onPress={() => router.push('/(customer)/(tabs)/profile')}
-              className="h-9 w-9 items-center justify-center rounded-full border border-[#D8EFE2] bg-[#EAF7F0] active:opacity-80"
+              accessibilityLabel="Profile"
+              className="h-9 w-9 items-center justify-center rounded-full border border-emerald-200/60 bg-[#127947] active:opacity-85"
             >
-              <Text className="font-bold text-xs text-[#127947]">
+              <Text className="font-bold text-xs tracking-wide text-white">
                 {getInitials(user?.fullName)}
               </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Search Input */}
-        <View className="mt-3.5 h-12 flex-row items-center rounded-2xl border border-gray-200/80 bg-[#F4F6F5] px-3.5">
-          <Text className="mr-2.5 text-sm text-gray-400">🔍</Text>
+        {/* White Search Bar */}
+        <View className="mt-4 h-12 flex-row items-center rounded-2xl bg-white px-4">
+          <Ionicons name="search-outline" size={18} color="#0D432B" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search 'Haircut', 'Beard', or studios..."
+            placeholder="Search salons, spas, or treatments..."
             placeholderTextColor="#6B7280"
-            className="flex-1 font-medium text-[13px] text-gray-900"
+            className="ml-2.5 flex-1 font-medium text-[13px] text-gray-900"
           />
           {searchQuery.length > 0 ? (
             <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-              <Text className="font-semibold text-xs text-gray-500">✕</Text>
+              <Ionicons name="close-circle" size={18} color="#9CA3AF" />
             </Pressable>
-          ) : (
-            <Text className="text-sm text-[#127947]">🎙️</Text>
-          )}
+          ) : null}
         </View>
       </View>
 
@@ -276,7 +299,7 @@ export function HomeScreen() {
         /* Unserviceable Empty State (NO business list shown) */
         <View className="flex-1 items-center justify-center bg-[#FAFAFA] px-8">
           <View className="h-16 w-16 items-center justify-center rounded-full bg-amber-50">
-            <Text className="text-3xl">📍</Text>
+            <Ionicons name="location-outline" size={30} color="#D97706" />
           </View>
           <Text className="mt-5 text-center font-bold text-lg text-gray-900">
             We are currently not available in this location
@@ -306,8 +329,38 @@ export function HomeScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Horizontal Category Pills Row */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, gap: 10 }}
+          >
+            {CATEGORY_PILLS.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <Pressable
+                  key={cat.id}
+                  onPress={() => setSelectedCategory(isSelected ? null : cat.id)}
+                  className={`rounded-full border px-4 py-2 ${
+                    isSelected
+                      ? 'border-[#0D432B] bg-[#0D432B]'
+                      : 'border-gray-200 bg-white'
+                  }`}
+                >
+                  <Text
+                    className={`font-semibold text-xs ${
+                      isSelected ? 'text-white' : 'text-gray-800'
+                    }`}
+                  >
+                    {cat.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
           {/* Green Promotional Hero Card */}
-          <View className="px-5 pt-3">
+          <View className="px-5 pt-4">
             <View className="flex-row items-center justify-between overflow-hidden rounded-3xl bg-[#127947] p-5">
               <View className="flex-1 pr-3">
                 <View className="self-start rounded-full bg-[#C85A17] px-2.5 py-1">
@@ -336,64 +389,8 @@ export function HomeScreen() {
             </View>
           </View>
 
-          {/* WHAT'S ON YOUR MIND? 4x2 Grid */}
-          <View className="mt-6 px-5">
-            <View className="mb-3.5 flex-row items-center justify-between">
-              <Text className="font-bold text-xs tracking-wider text-gray-800">
-                WHAT&apos;S ON YOUR MIND?
-              </Text>
-              <Text className="font-semibold text-xs text-[#127947]">8 services</Text>
-            </View>
-
-            <View className="flex-row flex-wrap justify-between gap-y-4">
-              {MIND_SERVICES.map((item) => {
-                const isAll = item.id === 'all';
-                const isSelected = selectedCategory === item.id;
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() =>
-                      setSelectedCategory(isAll ? null : isSelected ? null : item.id)
-                    }
-                    style={{ width: '23%' }}
-                    className="items-center"
-                  >
-                    <View
-                      className={`h-16 w-16 items-center justify-center rounded-2xl border ${
-                        isAll
-                          ? 'border-[#D8EFE2] bg-[#EAF7F0]'
-                          : isSelected
-                            ? 'border-[#127947] bg-[#EAF7F0]'
-                            : 'border-gray-200/80 bg-white'
-                      }`}
-                    >
-                      {isAll ? (
-                        <View className="h-6 w-6 flex-row flex-wrap justify-between gap-1">
-                          <View className="h-2.5 w-2.5 rounded-sm bg-[#127947]" />
-                          <View className="h-2.5 w-2.5 rounded-sm bg-[#127947]" />
-                          <View className="h-2.5 w-2.5 rounded-sm bg-[#127947]" />
-                          <View className="h-2.5 w-2.5 rounded-sm bg-[#127947]" />
-                        </View>
-                      ) : (
-                        <Text className="text-2xl">{item.emoji}</Text>
-                      )}
-                    </View>
-                    <Text
-                      className={`mt-1.5 text-center font-medium text-[11px] ${
-                        isSelected ? 'font-bold text-[#127947]' : 'text-gray-700'
-                      }`}
-                      numberOfLines={1}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
           {/* Express 15-Min Slots Horizontal Carousel */}
-          <View className="mt-7">
+          <View className="mt-6">
             <View className="flex-row items-center justify-between px-5">
               <View>
                 <Text className="font-bold text-base text-gray-900">Express 15-Min Slots</Text>
@@ -401,7 +398,7 @@ export function HomeScreen() {
                   Zero wait time · Walk in right now
                 </Text>
               </View>
-              <Text className="font-bold text-base text-[#127947]">→</Text>
+              <Ionicons name="arrow-forward" size={18} color="#127947" />
             </View>
 
             <ScrollView
@@ -410,9 +407,12 @@ export function HomeScreen() {
               contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 12 }}
             >
               {EXPRESS_SLOTS.map((slot) => (
-                <View
+                <Pressable
                   key={slot.id}
-                  className="w-40 overflow-hidden rounded-2xl border border-gray-200/80 bg-white"
+                  onPress={() =>
+                    router.push({ pathname: '/(customer)/business/[id]', params: { id: slot.id } })
+                  }
+                  className="w-40 overflow-hidden rounded-2xl border border-gray-200/80 bg-white active:opacity-90"
                 >
                   <View className="relative h-24 w-full bg-gray-100">
                     <Image
@@ -430,8 +430,9 @@ export function HomeScreen() {
                       {slot.name}
                     </Text>
                     <View className="mt-1 flex-row items-center gap-1.5">
-                      <View className="rounded bg-[#127947] px-1.5 py-0.5">
-                        <Text className="font-bold text-[10px] text-white">{slot.rating} ★</Text>
+                      <View className="flex-row items-center gap-0.5 rounded bg-[#127947] px-1.5 py-0.5">
+                        <Text className="font-bold text-[10px] text-white">{slot.rating}</Text>
+                        <Ionicons name="star" size={9} color="#FFFFFF" />
                       </View>
                       <Text className="font-sans text-[11px] text-gray-500">· {slot.distance}</Text>
                     </View>
@@ -439,7 +440,7 @@ export function HomeScreen() {
                       {slot.priceText}
                     </Text>
                   </View>
-                </View>
+                </Pressable>
               ))}
             </ScrollView>
           </View>
@@ -458,6 +459,11 @@ export function HomeScreen() {
                   : 'border-gray-200 bg-white'
               }`}
             >
+              <Ionicons
+                name="options-outline"
+                size={14}
+                color={activeFilter === 'all' ? '#FFFFFF' : '#374151'}
+              />
               <Text
                 className={`font-semibold text-xs ${
                   activeFilter === 'all' ? 'text-white' : 'text-gray-700'
@@ -552,9 +558,15 @@ export function HomeScreen() {
                 {filteredStudios.map((studio) => {
                   const isFav = Boolean(favorites[studio.id]);
                   return (
-                    <View
+                    <Pressable
                       key={studio.id}
-                      className="overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-sm"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/(customer)/business/[id]',
+                          params: { id: studio.id },
+                        })
+                      }
+                      className="overflow-hidden rounded-3xl border border-gray-200/80 bg-white shadow-sm active:opacity-95"
                     >
                       <View className="relative h-44 w-full bg-gray-100">
                         <Image
@@ -576,7 +588,11 @@ export function HomeScreen() {
                           hitSlop={8}
                           className="absolute right-3 top-3 h-8 w-8 items-center justify-center rounded-full bg-white/95"
                         >
-                          <Text className="text-sm">{isFav ? '❤️' : '🤍'}</Text>
+                          <Ionicons
+                            name={isFav ? 'heart' : 'heart-outline'}
+                            size={17}
+                            color={isFav ? '#DC2626' : '#111827'}
+                          />
                         </Pressable>
 
                         <View className="absolute bottom-3 left-3 rounded-lg bg-white/95 px-2.5 py-1">
@@ -594,10 +610,11 @@ export function HomeScreen() {
                           >
                             {studio.name}
                           </Text>
-                          <View className="rounded-lg bg-[#127947] px-2 py-0.5">
+                          <View className="flex-row items-center gap-0.5 rounded-lg bg-[#127947] px-2 py-0.5">
                             <Text className="font-bold text-[11px] text-white">
-                              {studio.rating} ★
+                              {studio.rating}
                             </Text>
+                            <Ionicons name="star" size={10} color="#FFFFFF" />
                           </View>
                         </View>
 
@@ -606,15 +623,18 @@ export function HomeScreen() {
                         </Text>
 
                         <View className="mt-3 flex-row items-center justify-between border-t border-gray-100 pt-2.5">
-                          <Text className="font-semibold text-[11px] text-[#127947]">
-                            ✓ {studio.trustText}
-                          </Text>
+                          <View className="flex-row items-center gap-1.5">
+                            <Ionicons name="checkmark-circle" size={14} color="#127947" />
+                            <Text className="font-semibold text-[11px] text-[#127947]">
+                              {studio.trustText}
+                            </Text>
+                          </View>
                           <Text className="font-bold text-xs text-gray-800">
                             ₹{studio.priceAvg} avg
                           </Text>
                         </View>
                       </View>
-                    </View>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -623,57 +643,166 @@ export function HomeScreen() {
         </ScrollView>
       )}
 
-      {/* Change Location Modal */}
+      {/* Polished Bottom Sheet Location Popup */}
       <Modal
         visible={showLocationModal}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setShowLocationModal(false)}
       >
-        <View className="flex-1 items-center justify-center bg-black/50 px-6">
-          <View className="w-full rounded-3xl bg-white p-6 shadow-lg">
-            <Text className="font-bold text-lg text-gray-900">Check Location</Text>
-            <Text className="mt-1 font-sans text-xs text-gray-500">
-              Enter your 6-digit pincode to check service availability.
-            </Text>
+        <View className="flex-1 justify-end bg-black/50">
+          <Pressable className="flex-1" onPress={() => setShowLocationModal(false)} />
+          <View className="rounded-t-[28px] bg-white px-6 pb-8 pt-3 shadow-xl">
+            <View className="mx-auto mb-4 h-1 w-10 rounded-full bg-gray-300" />
 
-            <TextInput
-              value={pincodeInput}
-              onChangeText={(val) => setPincodeInput(val.replace(/\D/g, '').slice(0, 6))}
-              keyboardType="number-pad"
-              maxLength={6}
-              placeholder="Enter 6-digit pincode"
-              placeholderTextColor="#9CA3AF"
-              className="mt-4 h-12 rounded-xl border border-gray-200 bg-[#F9FAFB] px-3.5 font-medium text-sm text-gray-900"
-            />
+            {/* Header */}
+            <View className="flex-row items-center justify-between">
+              <View>
+                <Text className="font-bold text-lg text-gray-900">Select Location</Text>
+                <Text className="mt-0.5 font-sans text-xs text-gray-500">
+                  Choose where you want services delivered
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setShowLocationModal(false)}
+                hitSlop={10}
+                className="h-9 w-9 items-center justify-center rounded-full bg-gray-100 active:bg-gray-200"
+              >
+                <Ionicons name="close" size={18} color="#374151" />
+              </Pressable>
+            </View>
+
+            {/* Current Selected Location Pill */}
+            {selectedLocation ? (
+              <View className="mt-4 flex-row items-center justify-between rounded-2xl border border-gray-200/80 bg-[#FAFAFA] px-3.5 py-2.5">
+                <View className="flex-1 pr-2">
+                  <Text className="font-sans text-[10px] uppercase tracking-wider text-gray-400">
+                    Current Location
+                  </Text>
+                  <Text className="mt-0.5 font-semibold text-xs text-gray-900" numberOfLines={1}>
+                    {selectedLocation.city}, {selectedLocation.state} · {selectedLocation.pincode}
+                  </Text>
+                </View>
+                <View
+                  className={`rounded-full px-2.5 py-1 ${
+                    selectedLocation.isServiceable ? 'bg-[#EAF7F0]' : 'bg-amber-50'
+                  }`}
+                >
+                  <Text
+                    className={`font-semibold text-[10px] ${
+                      selectedLocation.isServiceable ? 'text-[#127947]' : 'text-amber-700'
+                    }`}
+                  >
+                    {selectedLocation.isServiceable ? 'Active' : 'Not serving'}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+
+            {/* Use Current Location (GPS) Card */}
+            <Pressable
+              disabled={isDetectingGps}
+              onPress={() => void detectCurrentLocation(false)}
+              className="mt-4 flex-row items-center justify-between rounded-2xl border border-[#127947]/20 bg-[#F4FBF7] p-3.5 active:opacity-85 disabled:opacity-60"
+            >
+              <View className="flex-row items-center gap-3">
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-[#127947]">
+                  {isDetectingGps ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="locate" size={18} color="#FFFFFF" />
+                  )}
+                </View>
+                <View>
+                  <Text className="font-bold text-xs text-[#0D432B]">
+                    {isDetectingGps ? 'Detecting GPS location...' : 'Use my current location'}
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[11px] text-gray-500">
+                    Auto-detect pincode using device GPS
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#127947" />
+            </Pressable>
+
+            {/* Enter Pincode Inline Bar */}
+            <Text className="mb-2 mt-5 font-semibold text-xs text-gray-700">
+              Enter 6-digit pincode
+            </Text>
+            <View className="flex-row items-center gap-2">
+              <View className="h-12 flex-1 flex-row items-center rounded-xl border border-gray-200 bg-[#F9FAFB] px-3.5">
+                <Ionicons name="location-outline" size={16} color="#6B7280" />
+                <TextInput
+                  value={pincodeInput}
+                  onChangeText={(val) => setPincodeInput(val.replace(/\D/g, '').slice(0, 6))}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  placeholder="e.g. 560038"
+                  placeholderTextColor="#9CA3AF"
+                  className="ml-2 flex-1 font-semibold text-sm text-gray-900"
+                />
+              </View>
+
+              <Pressable
+                disabled={isLookingUpPincode || pincodeInput.length !== 6}
+                onPress={() => void handleCheckPincode()}
+                className="h-12 items-center justify-center rounded-xl bg-[#0D432B] px-5 active:opacity-90 disabled:opacity-40"
+              >
+                {isLookingUpPincode ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text className="font-semibold text-xs text-white">Apply</Text>
+                )}
+              </Pressable>
+            </View>
 
             {error ? (
               <Text className="mt-2 font-medium text-xs text-red-600">{error}</Text>
             ) : null}
 
-            <View className="mt-5 flex-row gap-3">
-              <Pressable
-                onPress={() => setShowLocationModal(false)}
-                className="flex-1 h-11 items-center justify-center rounded-xl border border-gray-200"
-              >
-                <Text className="font-semibold text-xs text-gray-600">Cancel</Text>
-              </Pressable>
-
-              <Pressable
-                disabled={isLookingUpPincode || pincodeInput.length !== 6}
-                onPress={() => void handleCheckPincode()}
-                className="flex-1 h-11 items-center justify-center rounded-xl bg-[#127947] disabled:opacity-40"
-              >
-                {isLookingUpPincode ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text className="font-semibold text-xs text-white">Check</Text>
-                )}
-              </Pressable>
-            </View>
+            {/* Quick-Pick Serviceable Areas */}
+            {activeLocations.length > 0 ? (
+              <View className="mt-5">
+                <Text className="mb-2 font-semibold text-[11px] uppercase tracking-wider text-gray-400">
+                  Available Areas
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {activeLocations.slice(0, 8).map((loc) => {
+                    const isCurrent = selectedLocation?.pincode === loc.pincode;
+                    return (
+                      <Pressable
+                        key={loc.pincode}
+                        onPress={() => {
+                          setSelectedLocation(loc);
+                          setPincodeInput(loc.pincode);
+                          setShowLocationModal(false);
+                        }}
+                        className={`rounded-xl border px-3 py-2 ${
+                          isCurrent
+                            ? 'border-[#0D432B] bg-[#0D432B]'
+                            : 'border-gray-200 bg-white'
+                        }`}
+                      >
+                        <Text
+                          className={`font-semibold text-xs ${
+                            isCurrent ? 'text-white' : 'text-gray-800'
+                          }`}
+                        >
+                          {loc.city} · {loc.pincode}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
