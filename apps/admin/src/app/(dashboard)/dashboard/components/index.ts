@@ -1,5 +1,5 @@
-/**
- * Dashboard page-specific UI components.
- * TODO: Add dashboard components in Phase 2.
- */
-export {};
+export * from './AppointmentsTrendCard';
+export * from './KpiGrid';
+export * from './PendingApprovalsCard';
+export * from './PlanDistributionCard';
+export * from './TopCitiesCard';

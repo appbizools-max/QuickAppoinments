@@ -8,6 +8,9 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "dev:api": "pnpm --filter @booking-platform/api dev",
+    "dev:admin": "pnpm --filter @booking-platform/admin dev",
+    "dev:mobile": "pnpm --filter @booking-platform/mobile-app dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test",

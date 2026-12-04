@@ -1,8 +1,10 @@
-/**
- * Locations feature module: States, cities, districts, pincodes, and geocoding.
- * TODO: Wire controllers, services, and providers in Phase 2.
- */
 import { Module } from '@nestjs/common';
+import { LocationsController } from './locations.controller';
+import { LocationsService } from './locations.service';
 
-@Module({})
+@Module({
+  controllers: [LocationsController],
+  providers: [LocationsService],
+  exports: [LocationsService],
+})
 export class LocationsModule {}

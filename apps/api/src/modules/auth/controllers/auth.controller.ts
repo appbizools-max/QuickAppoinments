@@ -54,7 +54,7 @@ export class AuthController {
     @Body(new ZodValidationPipe(otpRequestSchema)) body: OtpRequestInput,
     @Req() req: RequestWithIp,
   ) {
-    return this.authService.requestOtp(body.phone, extractClientIp(req));
+    return this.authService.requestOtp(body.phone, extractClientIp(req), body.mode);
   }
 
   @Public()

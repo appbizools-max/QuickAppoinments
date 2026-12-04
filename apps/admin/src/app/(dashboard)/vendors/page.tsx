@@ -1,12 +1,9 @@
 /**
- * Vendors page: Vendor directory and management.
- * TODO: Connect to hooks and UI components in Phase 2 (no business logic in UI files).
+ * Vendors Directory page with status tabs and right-hand inspector drawer.
+ * TODO: Connect to Phase 4 admin vendors list/approval API via hooks.
  */
+import { VendorDirectoryClient } from './components';
+
 export default function VendorsPage() {
-  return (
-    <div>
-      <h1 className="text-xl font-semibold">Vendors</h1>
-      <p className="mt-1 text-sm text-gray-500">Placeholder — Vendor directory and management.</p>
-    </div>
-  );
+  return <VendorDirectoryClient initialTab="All" />;
 }

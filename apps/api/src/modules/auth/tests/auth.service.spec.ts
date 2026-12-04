@@ -74,6 +74,32 @@ describe('AuthService & TokenService Security', () => {
       );
     });
 
+    it('rejects login OTP when user is not registered and register OTP when user exists', async () => {
+      const prismaMock = {
+        user: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'user-1', deletedAt: null }),
+        },
+        otpRequest: { create: jest.fn() },
+      };
+      const service = new AuthService(
+        prismaMock as never,
+        redis,
+        configService,
+        {} as TokenService,
+        { sendOtp: jest.fn() },
+      );
+
+      await expect(service.requestOtp('+919876543210', '1.2.3.4', 'login')).rejects.toThrow(
+        'User not found. Please create a new account.',
+      );
+      await expect(service.requestOtp('+919876543210', '1.2.3.4', 'register')).rejects.toThrow(
+        'An account with this mobile number already exists. Please sign in.',
+      );
+    });
+
     it('rejects expired OTP', async () => {
       const prismaMock = {
         otpRequest: {

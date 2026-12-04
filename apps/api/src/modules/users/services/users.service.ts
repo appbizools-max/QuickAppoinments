@@ -15,6 +15,22 @@ import { PrismaService } from '@/database/prisma.service';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listUsers(): Promise<Array<UserProfile & { createdAt: string }>> {
+    const users = await this.prisma.user.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        roles: { select: { role: true } },
+        vendor: { select: { id: true, businessName: true, status: true, deletedAt: true } },
+      },
+    });
+
+    return users.map((user) => ({
+      ...this.toUserProfile(user),
+      createdAt: user.createdAt.toISOString(),
+    }));
+  }
+
   async getMe(userId: string): Promise<UserProfile> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

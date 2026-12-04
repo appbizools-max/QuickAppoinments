@@ -6,22 +6,19 @@
     "version": "0.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "icon": "./src/Assets/Icon.jpg",
+    "icon": "./src/Assets/Icon.png",
     "splash": {
-      "image": "./src/Assets/Icon.jpg",
+      "image": "./src/Assets/Login logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./src/Assets/Icon.jpg",
+        "foregroundImage": "./src/Assets/Icon.png",
         "backgroundColor": "#ffffff"
-      },
-      "package": "com.preethamram12.quickappointment"
+      }
     },
-    "plugins": [
-      "expo-router"
-    ],
+    "plugins": ["expo-router"],
     "experiments": {
       "typedRoutes": true
     }

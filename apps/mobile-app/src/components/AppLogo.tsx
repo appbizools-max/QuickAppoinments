@@ -4,7 +4,7 @@
 import { Image } from 'react-native';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const appIcon = require('../Assets/Icon.jpg') as number;
+const appIcon = require('../Assets/Icon.png') as number;
 
 interface AppLogoProps {
   size?: number;

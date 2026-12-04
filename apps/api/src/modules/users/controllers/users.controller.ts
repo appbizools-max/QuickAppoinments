@@ -3,14 +3,14 @@
  */
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { JwtPayload } from '@booking-platform/types';
+import { RoleName, type JwtPayload } from '@booking-platform/types';
 import {
   registerDeviceTokenSchema,
   updateProfileSchema,
   type RegisterDeviceTokenInput,
   type UpdateProfileInput,
 } from '@booking-platform/validation';
-import { CurrentUser } from '@/common/decorators';
+import { CurrentUser, Roles } from '@/common/decorators';
 import { ZodValidationPipe } from '@/common/pipes';
 import { RegisterDeviceTokenDto, UpdateProfileDto } from '../dto';
 import { UsersService } from '../services';
@@ -20,6 +20,14 @@ import { UsersService } from '../services';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Get()
+  @Roles(RoleName.ADMIN, RoleName.SUPER_ADMIN)
+  @ApiOperation({ summary: 'List all active users (Admin only)' })
+  @ApiResponse({ status: 200 })
+  listUsers() {
+    return this.usersService.listUsers();
+  }
 
   @Get('me')
   @ApiOperation({ summary: 'Get current user profile, roles, and vendor status' })

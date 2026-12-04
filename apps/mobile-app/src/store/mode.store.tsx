@@ -16,12 +16,23 @@ import {
 
 export type AppMode = 'customer' | 'vendor';
 
+export interface SelectedLocation {
+  pincode: string;
+  city: string;
+  state: string;
+  district: string;
+  isServiceable: boolean;
+  businessCount: number;
+}
+
 interface ModeStoreValue {
   isHydrated: boolean;
   isAuthenticated: boolean;
   user: UserProfile | null;
   activeMode: AppMode;
   canSwitchToVendor: boolean;
+  selectedLocation: SelectedLocation | null;
+  setSelectedLocation: (location: SelectedLocation | null) => void;
   setActiveMode: (mode: AppMode) => void;
   signInWithAuth: (auth: AuthResponse) => Promise<void>;
   updateLocalUser: (user: UserProfile) => void;
@@ -43,6 +54,7 @@ export function ModeProvider({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeMode, setActiveModeState] = useState<AppMode>('customer');
+  const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
 
   const canSwitchToVendor = isApprovedVendor(user);
 
@@ -118,6 +130,8 @@ export function ModeProvider({ children }: { children: React.ReactNode }) {
         user,
         activeMode,
         canSwitchToVendor,
+        selectedLocation,
+        setSelectedLocation,
         setActiveMode,
         signInWithAuth,
         updateLocalUser: setUser,

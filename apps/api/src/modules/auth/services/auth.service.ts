@@ -4,10 +4,12 @@
 import crypto from 'crypto';
 import * as argon2 from 'argon2';
 import {
+  ConflictException,
   HttpException,
   HttpStatus,
   Inject,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -42,7 +44,28 @@ export class AuthService {
     @Inject(SMS_PROVIDER) private readonly smsProvider: SmsProvider,
   ) {}
 
-  async requestOtp(phone: string, ipAddress?: string): Promise<OtpRequestResponse> {
+  async requestOtp(
+    phone: string,
+    ipAddress?: string,
+    mode?: 'login' | 'register',
+  ): Promise<OtpRequestResponse> {
+    if (mode === 'login' || mode === 'register') {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { phone },
+        select: { id: true, deletedAt: true },
+      });
+      const isRegistered = existingUser !== null && existingUser.deletedAt === null;
+
+      if (mode === 'login' && !isRegistered) {
+        throw new NotFoundException('User not found. Please create a new account.');
+      }
+      if (mode === 'register' && isRegistered) {
+        throw new ConflictException(
+          'An account with this mobile number already exists. Please sign in.',
+        );
+      }
+    }
+
     const cooldownKey = `otp:cooldown:${phone}`;
     const inCooldown = await this.redis.get(cooldownKey);
     if (inCooldown) {
@@ -70,7 +93,7 @@ export class AuthService {
       }
     }
 
-    const code = crypto.randomInt(100000, 1000000).toString();
+    const code = crypto.randomInt(1000, 10000).toString();
     const codeHash = this.hashOtp(phone, code);
 
     await this.prisma.otpRequest.create({
@@ -125,7 +148,7 @@ export class AuthService {
     if (!isMatch) {
       const nodeEnv = this.configService.get<string>('NODE_ENV');
       const devFixedOtp = this.configService.get<string>('DEV_FIXED_OTP');
-      if (nodeEnv !== 'production' && devFixedOtp && devFixedOtp.length === 6) {
+      if (nodeEnv !== 'production' && devFixedOtp && devFixedOtp.length >= 4 && devFixedOtp.length <= 6) {
         isMatch = this.constantTimeEqualUtf8(code, devFixedOtp);
       }
     }

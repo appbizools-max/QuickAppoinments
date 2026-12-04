@@ -4,8 +4,16 @@
 import type { AuthResponse, AuthTokens, OtpRequestResponse } from '@booking-platform/types';
 import type { ApiClient } from '../client';
 
-export function requestOtp(client: ApiClient, phone: string): Promise<OtpRequestResponse> {
-  return client.post<OtpRequestResponse>('/api/v1/auth/otp/request', { phone }, { skipAuth: true });
+export function requestOtp(
+  client: ApiClient,
+  phone: string,
+  mode?: 'login' | 'register',
+): Promise<OtpRequestResponse> {
+  return client.post<OtpRequestResponse>(
+    '/api/v1/auth/otp/request',
+    mode ? { phone, mode } : { phone },
+    { skipAuth: true },
+  );
 }
 
 export function verifyOtp(

@@ -61,11 +61,29 @@ export class ApiClient {
       }
     }
 
-    const response = await fetch(`${this.config.baseUrl}${path}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
+    let response: Response;
+    try {
+      response = await fetch(`${this.config.baseUrl}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      clearTimeout(timeoutId);
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      throw new ApiError(
+        0,
+        isTimeout
+          ? `Server request timed out (${this.config.baseUrl}). Check API & network.`
+          : `Cannot reach server (${this.config.baseUrl}). Make sure API is running.`,
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (response.status === 401 && !options?.skipAuth && !options?.isRetry && this.config.getRefreshToken) {
       const refreshed = await this.refreshOnce();

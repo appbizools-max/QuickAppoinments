@@ -1,12 +1,14 @@
 /**
- * Vendor Details page: Single vendor profile, branches, and subscription details.
- * TODO: Connect to hooks and UI components in Phase 2 (no business logic in UI files).
+ * Full-screen Vendor Details page (/vendors/[id]).
+ * TODO: Fetch vendor details, menu, appointments, payments, and call logs from Phase 4+ APIs.
  */
-export default function VendorDetailsPage() {
-  return (
-    <div>
-      <h1 className="text-xl font-semibold">Vendor Details</h1>
-      <p className="mt-1 text-sm text-gray-500">Placeholder — Single vendor profile, branches, and subscription details.</p>
-    </div>
-  );
+import { VendorDetailClient } from './components';
+
+export default async function VendorDetailsPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  return <VendorDetailClient vendorId={id} />;
 }

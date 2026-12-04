@@ -1,5 +1,2 @@
-/**
- * Vendors page-specific UI components.
- * TODO: Add vendors components in Phase 2.
- */
-export {};
+export * from './vendor-preview-data';
+export * from './VendorDirectoryClient';

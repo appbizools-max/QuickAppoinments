@@ -385,9 +385,9 @@ async function seedConfigAndSettings(): Promise<void> {
 
 async function seedSuperAdmin(): Promise<void> {
   const phone = process.env.SUPER_ADMIN_PHONE ?? '+919999999999';
-  const email = process.env.SUPER_ADMIN_EMAIL ?? 'superadmin@example.com';
+  const email = process.env.SUPER_ADMIN_EMAIL ?? 'admin@gmail.com';
   const fullName = process.env.SUPER_ADMIN_NAME ?? 'Platform Super Admin';
-  const password = process.env.SUPER_ADMIN_PASSWORD ?? 'change-me-super-admin-password';
+  const password = process.env.SUPER_ADMIN_PASSWORD ?? 'admin123';
 
   const passwordHash = await hashPassword(password);
 

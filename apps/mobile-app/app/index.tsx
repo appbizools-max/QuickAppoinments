@@ -1,29 +1,46 @@
 /**
- * Root index route: routes unauthenticated users to (auth)/login,
- * approved vendors in vendor mode to (vendor), and customers to (customer).
+ * Root index route: displays branded SplashScreen for 4 seconds, then glides only
+ * the logo left before seamlessly entering (auth)/login, (vendor), or (customer).
  */
-import { ActivityIndicator, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Dimensions, Easing } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SplashScreen } from '@/components';
 import { useModeStore } from '@/store';
 
+const SCREEN_WIDTH = Dimensions.get('window').width;
+
 export default function Index() {
+  const router = useRouter();
   const { isHydrated, isAuthenticated, activeMode, canSwitchToVendor } = useModeStore();
+  const [minSplashDone, setMinSplashDone] = useState(false);
+  const logoSlideX = useRef(new Animated.Value(0)).current;
+  const hasNavigated = useRef(false);
 
-  if (!isHydrated) {
-    return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  useEffect(() => {
+    const timer = setTimeout(() => setMinSplashDone(true), 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
-  if (!isAuthenticated) {
-    return <Redirect href="/(auth)/login" />;
-  }
+  useEffect(() => {
+    if (!isHydrated || !minSplashDone || hasNavigated.current) return;
+    hasNavigated.current = true;
 
-  if (activeMode === 'vendor' && canSwitchToVendor) {
-    return <Redirect href="/(vendor)/(tabs)/dashboard" />;
-  }
+    const target = !isAuthenticated
+      ? '/(auth)/login'
+      : activeMode === 'vendor' && canSwitchToVendor
+        ? '/(vendor)/(tabs)/dashboard'
+        : '/(customer)/(tabs)/home';
 
-  return <Redirect href="/(customer)/(tabs)/home" />;
+    Animated.timing(logoSlideX, {
+      toValue: -SCREEN_WIDTH,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      router.replace(target);
+    });
+  }, [isHydrated, minSplashDone, isAuthenticated, activeMode, canSwitchToVendor, router, logoSlideX]);
+
+  return <SplashScreen logoTranslateX={logoSlideX} />;
 }

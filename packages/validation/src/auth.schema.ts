@@ -30,6 +30,7 @@ export const indianPhoneSchema = z
 
 export const otpRequestSchema = z.object({
   phone: indianPhoneSchema,
+  mode: z.enum(['login', 'register']).optional(),
 });
 
 export const otpVerifySchema = z.object({
@@ -37,7 +38,7 @@ export const otpVerifySchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
+    .regex(/^\d{4,6}$/, 'OTP must be a 4-digit code'),
   deviceInfo: z.string().trim().max(255).optional(),
 });
 
@@ -47,7 +48,7 @@ export const refreshTokenSchema = z.object({
 
 export const adminLoginSchema = z.object({
   email: z.string().trim().email('Enter a valid email address').toLowerCase(),
-  password: z.string().min(12, 'Password must be at least 12 characters'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 export const updateProfileSchema = z.object({
